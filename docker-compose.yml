@@ -1,0 +1,83 @@
+# 信息收集整理汇总系统 · 单机编排
+# 三主服务（Karakeep / AnythingLLM / Orchestrator）+ Karakeep 两个辅助容器（chrome / meilisearch）。
+# Ollama 跑在 Windows 宿主机（不入 compose），容器经 host.docker.internal:11434 连它。
+# 所有持久化走 bind mount ./data/xxx（迁移 = 拷整个项目文件夹，无命名卷）。
+
+name: info
+
+services:
+  # ---------- Karakeep：收集/整理/查看/快照 ----------
+  karakeep:
+    image: ghcr.io/karakeep-app/karakeep:release
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      MEILI_ADDR: http://meilisearch:7700
+      BROWSER_WEB_URL: http://chrome:9222
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+    volumes:
+      - ./data/karakeep:/data
+    depends_on:
+      - meilisearch
+      - chrome
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  chrome:
+    image: gcr.io/zenika-hub/alpine-chrome:124
+    restart: unless-stopped
+    command:
+      - --headless=new
+      - --no-sandbox
+      - --disable-gpu
+      - --disable-dev-shm-usage
+      - --remote-debugging-address=0.0.0.0
+      - --remote-debugging-port=9222
+      - --hide-scrollbars
+      - --disable-blink-features=AutomationControlled
+      - --window-size=1440,900
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.41.0
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - ./data/karakeep/meilisearch:/meili_data
+
+  # ---------- AnythingLLM：跨库 RAG 问答 ----------
+  anythingllm:
+    image: mintplexlabs/anythingllm:latest
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    cap_add:
+      - SYS_ADMIN
+    volumes:
+      - ./data/anythingllm:/app/server/storage
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # ---------- Orchestrator：系统大脑（自建）----------
+  orchestrator:
+    build:
+      context: ./orchestrator
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      INBOX_PATH: /app/inbox
+      ORCH_DATA_DIR: /app/data
+    volumes:
+      - ./data/orchestrator:/app/data
+      - ./inbox:/app/inbox:ro
+    depends_on:
+      - karakeep
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

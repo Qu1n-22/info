@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orchestrator"
+version = "0.1.0"
+description = "信息收集整理汇总系统 · Orchestrator（分类/汇总/跟踪/Diff/抽取 大脑）"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "httpx>=0.27",
+    "apscheduler>=3.10",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "python-docx>=1.1",
+    "pymupdf>=1.24",
+    "openpyxl>=3.1",
+    "readability-lxml>=0.8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "respx>=0.21",
+    "pyyaml>=6.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

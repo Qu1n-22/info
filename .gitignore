@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Env (real secrets — copy from .env.example)
+.env
+
+# Runtime data (bind-mount state; migration = copy folder, not git)
+data/
+inbox/
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Stray capture files
+*-command-message*.txt
